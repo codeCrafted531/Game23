@@ -1,0 +1,1726 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sonic Runner: Sistema de Niveles</title>
+  <style>
+    body {
+      margin: 0;
+      background: #87ceeb;
+      font-family: 'Press Start 2P', cursive;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    @font-face {
+      font-family: 'Press Start 2P';
+      src: url('https://fonts.gstatic.com/s/pressstart2p/v14/87gXNY9q0T7iZgU9C5hB.woff2') format('woff2');
+    }
+    canvas {
+      display: block;
+      margin: 20px auto;
+      background: #87ceeb;
+      border-bottom: 4px solid #33691e;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.4);
+    }
+    .game-ui {
+      display: flex;
+      justify-content: space-between;
+      width: 800px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    h1 {
+      color: #fff;
+      margin: 0;
+      font-size: 26px;
+      text-shadow: 2px 2px 5px #000;
+    }
+    .game-controls {
+      display: flex;
+      gap: 10px;
+    }
+    .game-controls button {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 14px;
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+    }
+    #pauseBtn {
+      background-color: #2196f3;
+      color: #fff;
+    }
+    #restartBtn {
+      background-color: #4caf50;
+      color: #fff;
+    }
+    #speedBtn {
+      background-color: #ff9800;
+      color: #fff;
+    }
+    #skipToEndBtn {
+      background-color: #9c27b0;
+      color: #fff;
+    }
+    #achievementsBtn {
+      background-color: #607d8b;
+      color: #fff;
+    }
+    #soundBtn {
+      background-color: #795548;
+      color: #fff;
+    }
+    #continueBtn {
+      display: none;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 22px;
+      background: #ff5252;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      z-index: 10;
+      padding: 15px 30px;
+      border-radius: 10px;
+      font-family: 'Press Start 2P', cursive;
+    }
+    #gameStatus {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: #fff;
+      font-size: 40px;
+      text-shadow: 2px 2px 8px #000;
+      display: none;
+      text-align: center;
+      font-family: 'Press Start 2P', cursive;
+    }
+    #finalMessage {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: #000;
+      font-size: 30px;
+      text-shadow: 2px 2px 8px #fff;
+      display: none;
+      text-align: center;
+      font-family: 'Press Start 2P', cursive;
+      line-height: 1.5;
+      width: 700px;
+      opacity: 0;
+      transition: opacity 2s ease-in-out;
+    }
+    .level-indicator {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(0,0,0,0.7);
+      color: gold;
+      padding: 10px 15px;
+      border-radius: 10px;
+      font-size: 14px;
+      border: 2px solid gold;
+      z-index: 100;
+    }
+
+    /* NUEVOS ESTILOS PARA MEJORAS */
+    .progress-container {
+      width: 800px;
+      margin: 10px 0;
+    }
+    
+    .progress-bar {
+      width: 100%;
+      height: 12px;
+      background: rgba(0,0,0,0.2);
+      border-radius: 6px;
+      overflow: hidden;
+      position: relative;
+    }
+    
+    #distanceProgress {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #4caf50, #8bc34a);
+      border-radius: 6px;
+      transition: width 0.3s ease;
+    }
+    
+    .progress-labels {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 5px;
+      font-size: 10px;
+      color: #fff;
+    }
+    
+    .powerup-indicators {
+      display: flex;
+      gap: 15px;
+      margin: 10px 0;
+    }
+    
+    .powerup-indicator {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10px;
+      color: #fff;
+      opacity: 0.7;
+      transition: opacity 0.3s;
+    }
+    
+    .powerup-indicator.active {
+      opacity: 1;
+      text-shadow: 0 0 5px gold;
+    }
+    
+    .powerup-icon {
+      width: 16px;
+      height: 16px;
+      background-size: contain;
+      background-repeat: no-repeat;
+    }
+    
+    .mini-score-popup {
+      position: absolute;
+      color: gold;
+      font-size: 14px;
+      font-weight: bold;
+      text-shadow: 1px 1px 2px #000;
+      pointer-events: none;
+      animation: floatUp 1s forwards;
+      z-index: 100;
+    }
+    
+    @keyframes floatUp {
+      0% { transform: translateY(0); opacity: 1; }
+      100% { transform: translateY(-40px); opacity: 0; }
+    }
+    
+    .ground-dust {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      background: rgba(255,255,255,0.8);
+      border-radius: 50%;
+      pointer-events: none;
+      animation: dustFade 0.6s forwards;
+      z-index: 5;
+    }
+    
+    @keyframes dustFade {
+      0% { transform: scale(1); opacity: 0.8; }
+      100% { transform: scale(2.5); opacity: 0; }
+    }
+    
+    .controls-hint {
+      margin-top: 10px;
+      color: rgba(255,255,255,0.7);
+      font-size: 10px;
+      text-align: center;
+      animation: pulseHint 2s infinite;
+    }
+    
+    @keyframes pulseHint {
+      0%, 100% { opacity: 0.5; }
+      50% { opacity: 1; }
+    }
+    
+    .combo-indicator {
+      position: absolute;
+      top: 60px;
+      right: 10px;
+      font-size: 12px;
+      color: limegreen;
+      text-shadow: 1px 1px 2px #000;
+      display: none;
+    }
+    
+    /* ESTILOS PARA LOGROS */
+    .achievement-popup {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: rgba(0,0,0,0.8);
+      color: gold;
+      padding: 15px;
+      border-radius: 10px;
+      border: 2px solid gold;
+      font-family: 'Press Start 2P', cursive;
+      font-size: 12px;
+      max-width: 300px;
+      transform: translateX(400px);
+      transition: transform 0.5s ease;
+      z-index: 1000;
+      text-align: center;
+    }
+
+    .achievement-popup.show {
+      transform: translateX(0);
+    }
+
+    .achievement-popup h3 {
+      margin: 0 0 8px 0;
+      color: #fff;
+      font-size: 14px;
+    }
+
+    .achievement-popup p {
+      margin: 0;
+      color: #ccc;
+      font-size: 10px;
+      line-height: 1.4;
+    }
+
+    .achievement-icon {
+      font-size: 24px;
+      margin-bottom: 8px;
+    }
+    
+    /* ESTILOS PARA EFECTO DE VELOCIDAD */
+    .speed-effect {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 20;
+      opacity: 0;
+      transition: opacity 0.5s;
+    }
+    
+    .speed-effect.active {
+      opacity: 1;
+      animation: speedLines 0.3s linear infinite;
+    }    @keyframes speedLines {
+      0% { background-position: 0 0; }
+      100% { background-position: 0 20px; }
+    }
+    
+    .speed-effect::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(255, 255, 255, 0.2) 50%,
+        transparent 100%
+      );
+      background-size: 100% 20px;
+    }
+    
+    /* NUEVOS ESTILOS PARA CONTROL DE SONIDO */
+    .sound-controls-container {
+      margin-top: 15px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 800px;
+    }
+    
+    .sound-controls {
+      display: none;
+      background: rgba(0,0,0,0.8);
+      border-radius: 10px;
+      padding: 15px;
+      margin-top: 10px;
+      width: 100%;
+      max-width: 600px;
+      box-sizing: border-box;
+    }
+    
+    .sound-controls.show {
+      display: block;
+    }
+    
+    .sound-control-group {
+      margin-bottom: 15px;
+    }
+    
+    .sound-control-group label {
+      display: block;
+      color: white;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+    
+    .volume-slider {
+      width: 100%;
+      height: 10px;
+      -webkit-appearance: none;
+      background: #333;
+      border-radius: 5px;
+      outline: none;
+    }
+    
+    .volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #4caf50;
+      cursor: pointer;
+    }
+    
+    .music-selector {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    
+    .music-selector button {
+      flex: 1;
+      padding: 8px 5px;
+      font-size: 10px;
+      background: #333;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background 0.3s;
+      font-family: 'Press Start 2P', cursive;
+    }
+    
+    .music-selector button.active {
+      background: #4caf50;
+    }
+    
+    .sound-control-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 15px;
+      font-size: 10px;
+      color: white;
+    }
+    
+    .sound-control-footer button {
+      background: #2196f3;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      padding: 5px 10px;
+      cursor: pointer;
+      font-family: 'Press Start 2P', cursive;
+      font-size: 10px;
+    }
+    
+    /* ESTILOS PARA BOTÓN DE REINICIAR LOGROS */
+    .reset-achievements-container {
+      margin-top: 15px;
+      display: flex;
+      justify-content: center;
+      width: 800px;
+    }
+    
+    .reset-achievements-btn {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 12px;
+      padding: 10px 20px;
+      background: #ff5722;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+    }
+    
+    .reset-achievements-btn:hover {
+      background: #ff7043;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 12px rgba(0,0,0,0.4);
+    }
+    
+    .reset-achievements-btn:active {
+      transform: translateY(0);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+  </style>
+</head>
+<body>
+  <div class="game-ui">
+    <h1>Sonic Runner: Sistema de Niveles</h1>
+    <div class="game-controls">
+      <button id="pauseBtn">⏸️ Pausa</button>
+      <button id="restartBtn">🔁 Reiniciar</button>
+      <button id="speedBtn">🚀 Velocidad 1x</button>
+      <button id="skipToEndBtn">🏁 Saltar al Final</button>
+      <button id="achievementsBtn">🏆 Logros</button>
+      <button id="soundBtn">🔊 Sonido</button>
+    </div>
+  </div>
+
+  <div class="level-indicator" id="levelIndicator">NIVEL 1: 0/2500m</div>
+
+  <div class="progress-container">
+    <div class="progress-bar">
+      <div id="distanceProgress"></div>
+    </div>
+    <div class="progress-labels">
+      <span>0m</span>
+      <span id="midLabel">1250m</span>
+      <span id="endLabel">2500m</span>
+    </div>
+  </div>
+
+  <div class="powerup-indicators">
+    <div class="powerup-indicator" id="shieldIndicator">
+      <div class="powerup-icon" style="background-image: url('assets/shield.png')"></div>
+      <span>ESCUDO</span>
+    </div>
+    <div class="powerup-indicator" id="magnetIndicator">
+      <div class="powerup-icon" style="background-image: url('assets/magnet.png')"></div>
+      <span>IMÁN x2</span>
+    </div>
+    <div class="powerup-indicator" id="invincibleIndicator">
+      <div class="powerup-icon" style="background-color: cyan; border-radius: 50%;"></div>
+      <span>INVENCIBLE</span>
+    </div>
+  </div>
+
+  <div class="game-container">
+    <canvas id="gameCanvas" width="800" height="400"></canvas>
+    <div id="gameStatus"></div>
+    <button id="continueBtn">Continuar</button>
+    <div id="finalMessage"></div>
+    <div class="combo-indicator" id="comboIndicator">COMBO x<span id="comboMultiplier">1</span></div>
+    <div class="speed-effect" id="speedEffect"></div>
+  </div>
+
+  <div class="controls-hint">🔼 ESPACIO o CLIC para SALTAR</div>
+
+  <!-- NUEVO: Controles de sonido en la parte inferior -->
+  <div class="sound-controls-container">
+    <div class="sound-controls" id="soundControls">
+      <div class="sound-control-group">
+        <label for="volumeSlider">VOLUMEN GENERAL:</label>
+        <input type="range" id="volumeSlider" class="volume-slider" min="0" max="100" value="50">
+      </div>
+      
+      <div class="sound-control-group">
+        <label>MÚSICA DE FONDO:</label>
+        <div class="music-selector">
+          <button id="music1Btn" class="active">MÚSICA 1</button>
+          <button id="music2Btn">MÚSICA 2</button>
+          <button id="music3Btn">MÚSICA 3</button>
+        </div>
+      </div>
+      
+      <div class="sound-control-footer">
+        <span id="currentVolume">Volumen: 50%</span>
+        <button id="closeSoundBtn">CERRAR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Botón para reiniciar logros -->
+  <div class="reset-achievements-container">
+    <button id="resetAchievementsBtn" class="reset-achievements-btn">🔄 Reiniciar Logros</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const continueBtn = document.getElementById("continueBtn");
+    const pauseBtn = document.getElementById("pauseBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const speedBtn = document.getElementById("speedBtn");
+    const skipToEndBtn = document.getElementById("skipToEndBtn");
+    const achievementsBtn = document.getElementById("achievementsBtn");
+    const gameStatus = document.getElementById("gameStatus");
+    const finalMessage = document.getElementById("finalMessage");
+    const speedEffect = document.getElementById("speedEffect");
+
+    // NUEVAS VARIABLES PARA MEJORAS
+    const distanceProgress = document.getElementById("distanceProgress");
+    const shieldIndicator = document.getElementById("shieldIndicator");
+    const magnetIndicator = document.getElementById("magnetIndicator");
+    const invincibleIndicator = document.getElementById("invincibleIndicator");
+    const comboIndicator = document.getElementById("comboIndicator");
+    const comboMultiplier = document.getElementById("comboMultiplier");
+    const levelIndicator = document.getElementById("levelIndicator");
+    const midLabel = document.getElementById("midLabel");
+    const endLabel = document.getElementById("endLabel");
+
+    // NUEVAS VARIABLES PARA CONTROL DE SONIDO
+    const soundBtn = document.getElementById("soundBtn");
+    const soundControls = document.getElementById("soundControls");
+    const volumeSlider = document.getElementById("volumeSlider");
+    const currentVolume = document.getElementById("currentVolume");
+    const music1Btn = document.getElementById("music1Btn");
+    const music2Btn = document.getElementById("music2Btn");
+    const music3Btn = document.getElementById("music3Btn");
+    const closeSoundBtn = document.getElementById("closeSoundBtn");
+
+    // NUEVA VARIABLE PARA EL BOTÓN DE REINICIAR LOGROS
+    const resetAchievementsBtn = document.getElementById("resetAchievementsBtn");
+
+    // SISTEMA DE NIVELES
+    let nivelActual = 1;
+    const metaNivel1 = 2500;
+    const metaNivel2 = 3500;
+
+    // Sonidos del juego
+    const jumpSound = new Audio("sounds/jump.wav");
+    const coinSound = new Audio("sounds/coin.wav");
+    const birdSound = new Audio("sounds/bird.wav");
+    const deathSound = new Audio("sounds/death.wav");
+    const levelUpSound = new Audio("sounds/level_up.wav");
+    
+    // Música de fondo - ahora con 3 opciones
+    const backgroundMusic1 = new Audio("sounds/game_music.mp3");
+    const backgroundMusic2 = new Audio("sounds/game_music2.mp3");
+    const backgroundMusic3 = new Audio("sounds/game_music3.mp3");
+    
+    let backgroundMusic = backgroundMusic1; // Música actual
+    backgroundMusic.loop = true;
+    
+    // Música del final
+    const finalMusic = new Audio("sounds/final_del_proyecto.mp3");
+
+    // Variables de control de sonido
+    let globalVolume = 0.5; // Volumen por defecto (50%)
+    let currentMusic = 1; // Música actual (1, 2 o 3)
+
+    let birdSoundTimeout = null;
+    let frame = 0, score = 0, distance = 0, lastBonus = -1;
+    let gamePaused = false, startTime = Date.now();
+    let deathCount = 0;
+    let maxScore = parseInt(localStorage.getItem("maxScore") || 0);
+    
+    // NUEVAS VARIABLES PARA MEJORAS
+    let comboCount = 0;
+    let comboTimeout = null;
+
+    // Variables para la animación del final
+    let gameEnded = false;
+    let endFrameCount = 0;
+    let transitionOpacity = 0;
+    let finalMessageShown = false;
+    
+    // NUEVAS VARIABLES PARA LOS BOTONES AÑADIDOS
+    let speedMultiplier = 1;
+    let speedEffectTimer = 0;
+
+    // SISTEMA DE LOGROS
+    const achievements = {
+        firstJump: { unlocked: false, name: "¡Primer Salto!", desc: "Realiza tu primer salto" },
+        firstCoin: { unlocked: false, name: "Coleccionista", desc: "Recoge tu primera moneda" },
+        firstDeath: { unlocked: false, name: "Aprendiendo", desc: "Muere por primera vez" },
+        distance500: { unlocked: false, name: "Corredor Novato", desc: "Alcanza 500m" },
+        distance1000: { unlocked: false, name: "Corredor Experto", desc: "Alcanza 1000m" },
+        distance2000: { unlocked: false, name: "Corredor Máster", desc: "Alcanza 2000m" },
+        coinMaster: { unlocked: false, name: "Rico", desc: "Consigue 50 monedas" },
+        comboKing: { unlocked: false, name: "Combo King", desc: "Consigue un combo de 10" },
+        shieldUser: { unlocked: false, name: "Protegido", desc: "Usa un escudo por primera vez" },
+        magnetUser: { unlocked: false, name: "Atracción", desc: "Usa un imán por primera vez" },
+        speedRunner: { unlocked: false, name: "Velocista", desc: "Usa la velocidad máxima" },
+        level2Complete: { unlocked: false, name: "Superviviente", desc: "Completa el Nivel 2" }
+    };const sonic = {
+  x: 60, y: 360, width: 40, height: 40,
+  dy: 0, gravity: 0.6, jumpPower: -12,
+  grounded: true, coins: 0, color: "#3366cc",
+  hasShield: false, shieldTimer: 0,
+  hasMagnet: false, magnetTimer: 0,
+  scoreMultiplier: 1,
+  reviveInvulnTimer: 0,
+  reviveActive: false
+};
+
+let obstacles = [], birds = [], coins = [], blobs = [], ramps = [];
+let particleEffects = [];
+
+// NUEVAS VARIABLES PARA EFECTOS VISUALES
+let scorePopups = [];
+let groundDusts = [];
+
+const birdImage = new Image(); birdImage.src = "assets/bird.png";
+const coinImg = new Image(); coinImg.src = "assets/coin.png";
+const goldCoinImg = new Image(); goldCoinImg.src = "assets/gold_coin.png";
+const shieldImg = new Image(); shieldImg.src = "assets/shield.png";
+const magnetImg = new Image(); magnetImg.src = "assets/magnet.png";
+
+// FUNCIONES PARA SISTEMA DE NIVELES
+function getMetaNivelActual() {
+  return nivelActual === 1 ? metaNivel1 : metaNivel2;
+}
+
+function actualizarIndicadorNivel() {
+  const meta = getMetaNivelActual();
+  levelIndicator.textContent = `NIVEL ${nivelActual}: ${Math.floor(distance)}/${meta}m`;
+  levelIndicator.style.background = nivelActual === 1 ? 'rgba(0,0,0,0.7)' : 'rgba(139, 0, 0, 0.8)';
+  levelIndicator.style.borderColor = nivelActual === 1 ? 'gold' : 'red';
+  
+  // Actualizar etiquetas de progreso
+  if (nivelActual === 1) {
+    midLabel.textContent = "1250m";
+    endLabel.textContent = "2500m";
+  } else {
+    midLabel.textContent = "1750m";
+    endLabel.textContent = "3500m";
+  }
+}
+
+function cambiarANivel2() {
+  nivelActual = 2;
+  distance = 0; // Reiniciar contador de distancia
+  lastBonus = -1;
+  
+  // Efecto visual de cambio de nivel
+  createScorePopup(canvas.width/2, canvas.height/2, "¡NIVEL 2 DESBLOQUEADO!", "red");
+  levelUpSound.currentTime = 0;
+  levelUpSound.play();
+  
+  // Limpiar objetos del nivel anterior
+  obstacles = [];
+  birds = [];
+  coins = [];
+  blobs = [];
+  ramps = [];
+  
+  // Actualizar interfaz
+  actualizarIndicadorNivel();
+  
+  // Logro de completar nivel 2
+  unlockAchievement('level2Complete');
+}
+
+function getFrecuenciaObstaculos() {
+  // Misma frecuencia para ambos niveles
+  return Math.floor(100 / speedMultiplier);
+}
+
+function getFrecuenciaMonedas() {
+  // En nivel 2, las monedas son 2.5x más frecuentes
+  return nivelActual === 1 ? Math.floor(180 / speedMultiplier) : Math.floor(72 / speedMultiplier);
+}
+
+function getFrecuenciaPowerUps() {
+  // En nivel 2, los power-ups son 2.5x más frecuentes
+  return nivelActual === 1 ? 0.1 : 0.25;
+}
+
+// FUNCIÓN PARA REINICIAR LOGROS
+function resetAchievements() {
+  const confirmed = confirm("¿Estás seguro de que quieres reiniciar todos tus logros? Esta acción no se puede deshacer.");
+  
+  if (confirmed) {
+    Object.keys(achievements).forEach(key => {
+      achievements[key].unlocked = false;
+    });
+    
+    localStorage.removeItem('sonicAchievements');
+    createScorePopup(canvas.width/2, canvas.height/2, "LOGROS REINICIADOS", "#ff5722");
+    loadAchievements();
+  }
+}
+
+// FUNCIONES PARA CONTROL DE SONIDO
+function toggleSoundControls() {
+  soundControls.classList.toggle('show');
+}
+
+function updateVolume() {
+  globalVolume = volumeSlider.value / 100;
+  currentVolume.textContent = `Volumen: ${volumeSlider.value}%`;
+  
+  // Aplicar el volumen a todos los sonidos
+  backgroundMusic.volume = globalVolume;
+  finalMusic.volume = globalVolume;
+  jumpSound.volume = globalVolume;
+  coinSound.volume = globalVolume;
+  birdSound.volume = globalVolume;
+  deathSound.volume = globalVolume;
+  levelUpSound.volume = globalVolume;
+  
+  // Guardar la configuración
+  saveSoundSettings();
+}
+
+function changeMusic(musicNumber) {
+  // Detener la música actual
+  backgroundMusic.pause();
+  backgroundMusic.currentTime = 0;
+  
+  // Cambiar a la nueva música
+  if (musicNumber === 1) {
+    backgroundMusic = backgroundMusic1;
+    music1Btn.classList.add('active');
+    music2Btn.classList.remove('active');
+    music3Btn.classList.remove('active');
+  } else if (musicNumber === 2) {
+    backgroundMusic = backgroundMusic2;
+    music1Btn.classList.remove('active');
+    music2Btn.classList.add('active');
+    music3Btn.classList.remove('active');
+  } else if (musicNumber === 3) {
+    backgroundMusic = backgroundMusic3;
+    music1Btn.classList.remove('active');
+    music2Btn.classList.remove('active');
+    music3Btn.classList.add('active');
+  }
+  
+  currentMusic = musicNumber;
+  
+  // Configurar la nueva música
+  backgroundMusic.loop = true;
+  backgroundMusic.volume = globalVolume;
+  
+  // Reproducir si el juego no está en pausa
+  if (!gamePaused && !gameEnded) {
+    backgroundMusic.play().catch(e => console.error("No se pudo iniciar la música:", e));
+  }
+  
+  // Guardar la configuración
+  saveSoundSettings();
+}
+
+function saveSoundSettings() {
+  const soundSettings = {
+    volume: globalVolume,
+    music: currentMusic
+  };
+  localStorage.setItem('sonicSoundSettings', JSON.stringify(soundSettings));
+}
+
+function loadSoundSettings() {
+  const saved = localStorage.getItem('sonicSoundSettings');
+  if (saved) {
+    const settings = JSON.parse(saved);
+    globalVolume = settings.volume || 0.5;
+    currentMusic = settings.music || 1;
+    
+    // Aplicar configuración cargada
+    volumeSlider.value = globalVolume * 100;
+    currentVolume.textContent = `Volumen: ${volumeSlider.value}%`;
+    changeMusic(currentMusic);
+    updateVolume();
+  }
+}
+
+// FUNCIONES DEL SISTEMA DE LOGROS
+function unlockAchievement(achievementKey) {
+    if (!achievements[achievementKey] || achievements[achievementKey].unlocked) return;
+    
+    achievements[achievementKey].unlocked = true;
+    
+    const achievement = achievements[achievementKey];
+    const popup = document.createElement('div');
+    popup.className = 'achievement-popup';
+    popup.innerHTML = `
+        <div class="achievement-icon">🏆</div>
+        <h3>${achievement.name}</h3>
+        <p>${achievement.desc}</p>
+    `;
+    
+    document.body.appendChild(popup);
+    
+    // Mostrar con animación
+    setTimeout(() => popup.classList.add('show'), 100);
+    
+    // Ocultar después de 4 segundos
+    setTimeout(() => {
+        popup.classList.remove('show');
+        setTimeout(() => {
+            if (popup.parentNode) {
+                popup.parentNode.removeChild(popup);
+            }
+        }, 500);
+    }, 4000);
+    
+    // Guardar en localStorage
+    saveAchievements();
+}
+
+function saveAchievements() {
+    const saved = {};
+    Object.keys(achievements).forEach(key => {
+        saved[key] = achievements[key].unlocked;
+    });
+    localStorage.setItem('sonicAchievements', JSON.stringify(saved));
+}
+
+function loadAchievements() {
+    const saved = localStorage.getItem('sonicAchievements');
+    if (saved) {
+        const parsed = JSON.parse(saved);
+        Object.keys(parsed).forEach(key => {
+            if (achievements[key]) {
+                achievements[key].unlocked = parsed[key];
+            }
+        });
+    }
+}
+
+function showAchievementsMenu() {
+  gamePaused = true;
+  backgroundMusic.pause();
+  
+  const overlay = document.createElement('div');
+  overlay.style.cssText = `
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.8);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      color: white;
+      font-family: 'Press Start 2P', cursive;
+  `;
+  
+  let html = `<h2>🏆 LOGROS DESBLOQUEADOS</h2><div style="max-height: 60vh; overflow-y: auto; text-align: center;">`;
+  
+  Object.keys(achievements).forEach(key => {
+      const achievement = achievements[key];
+      html += `
+          <div style="margin: 15px; padding: 15px; border: 2px solid ${achievement.unlocked ? 'gold' : '#333'}; border-radius: 10px; background: ${achievement.unlocked ? 'rgba(255,215,0,0.1)' : 'rgba(0,0,0,0.5)'};">
+              <h3 style="color: ${achievement.unlocked ? 'gold' : '#666'}; margin: 0 0 10px 0;">${achievement.unlocked ? '✅' : '🔒'} ${achievement.name}</h3>
+              <p style="color: ${achievement.unlocked ? '#ccc' : '#555'}; margin: 0; font-size: 10px;">${achievement.desc}</p>
+          </div>
+      `;
+  });
+  
+  html += `</div>`;
+  
+  const closeBtn = document.createElement('button');
+  closeBtn.textContent = "CERRAR";
+  closeBtn.style.cssText = `
+      margin-top: 20px;
+      font-family: 'Press Start 2P', cursive;
+      padding: 10px 20px;
+      background: #2196f3;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+  `;
+  closeBtn.onclick = () => {
+      document.body.removeChild(overlay);
+      gamePaused = false;
+      backgroundMusic.play().catch(e => console.error("No se pudo reanudar la música:", e));
+      requestAnimationFrame(update);
+  };
+  
+  overlay.innerHTML = html;
+  overlay.appendChild(closeBtn);
+  document.body.appendChild(overlay);
+}
+
+// EVENT LISTENERS
+document.addEventListener("pointerdown", jump);
+document.addEventListener("keydown", e => e.code === "Space" && jump());
+
+// Iniciar música con interacción
+document.addEventListener("click", () => {
+    if (backgroundMusic.paused && !gamePaused && !gameEnded) {
+        backgroundMusic.play().catch(e => console.error("No se pudo iniciar la música:", e));
+    }
+}, { once: true }); 
+
+pauseBtn.onclick = () => {
+  gamePaused = !gamePaused;
+  pauseBtn.textContent = gamePaused ? "▶️ Reanudar" : "⏸️ Pausa";
+  gameStatus.textContent = "PAUSA";
+  gameStatus.style.display = gamePaused ? "block" : "none";
+  if (gamePaused) {
+    backgroundMusic.pause(); 
+  } else {
+    backgroundMusic.play().catch(e => console.error("No se pudo reanudar la música:", e)); 
+    requestAnimationFrame(update);
+  }
+};
+
+restartBtn.onclick = () => {
+  updateMaxScore();
+  gamePaused = false;
+  gameEnded = false;
+  endFrameCount = 0;
+  transitionOpacity = 0;
+  finalMessageShown = false;
+  speedMultiplier = 1;
+  nivelActual = 1; // Reiniciar al nivel 1
+  speedBtn.textContent = "🚀 Velocidad 1x";
+  pauseBtn.textContent = "⏸️ Pausa";
+  gameStatus.style.display = "none";
+  finalMessage.style.display = "none";
+  finalMusic.pause();
+  finalMusic.currentTime = 0;
+  backgroundMusic.currentTime = 0;
+  backgroundMusic.play().catch(e => console.error("No se pudo iniciar la música:", e));
+  resetGame();
+};
+
+// NUEVO: Botón para cambiar la velocidad
+speedBtn.onclick = () => {
+  speedMultiplier = (speedMultiplier % 3) + 1;
+  speedBtn.textContent = `🚀 Velocidad ${speedMultiplier}x`;
+  
+  // Efecto visual de velocidad
+  speedEffect.classList.add("active");
+  speedEffectTimer = 30;
+  
+  // Logro de velocidad máxima
+  if (speedMultiplier === 3 && !achievements.speedRunner.unlocked) {
+    unlockAchievement('speedRunner');
+  }
+};
+
+// NUEVO: Botón para saltar al final
+skipToEndBtn.onclick = () => {
+  if (!gameEnded) {
+    if (nivelActual === 1) {
+      distance = 2499; // Un poco menos para que el update lo detecte
+    } else {
+      distance = 3499; // Para nivel 2
+    }
+    createScorePopup(canvas.width/2, canvas.height/2, "¡SALTANDO AL FINAL!", "purple");
+  }
+};
+
+achievementsBtn.onclick = showAchievementsMenu;
+
+// NUEVO: Event listeners para control de sonido
+soundBtn.onclick = toggleSoundControls;
+closeSoundBtn.onclick = toggleSoundControls;
+volumeSlider.addEventListener('input', updateVolume);
+music1Btn.onclick = () => changeMusic(1);
+music2Btn.onclick = () => changeMusic(2);
+music3Btn.onclick = () => changeMusic(3);
+
+// NUEVO: Event listener para reiniciar logros
+resetAchievementsBtn.onclick = resetAchievements;
+
+function updateMaxScore() {
+  maxScore = Math.max(score, maxScore);
+  localStorage.setItem("maxScore", maxScore);
+}
+
+function resetGame() {
+  score = 0;
+  distance = 0;
+  sonic.coins = 0;
+  sonic.y = 360;
+  sonic.dy = 0;
+  sonic.grounded = true;
+  sonic.hasShield = false;
+  sonic.hasMagnet = false;
+  sonic.scoreMultiplier = 1;
+  sonic.reviveActive = false;
+  sonic.x = 60; 
+  deathCount = 0;
+  frame = 0;
+  obstacles = [];
+  birds = [];
+  coins = [];
+  blobs = [];
+  ramps = [];
+  particleEffects = [];
+  scorePopups = [];
+  groundDusts = [];
+  comboCount = 0;
+  updateComboIndicator();
+  actualizarIndicadorNivel(); // Actualizar indicador de nivel
+  startTime = Date.now();
+  requestAnimationFrame(update);
+}    // NUEVAS FUNCIONES PARA MEJORAS
+    function createScorePopup(x, y, text, color = "gold") {
+      scorePopups.push({
+        x: x,
+        y: y,
+        text: text,
+        color: color,
+        life: 60,
+        vy: -2
+      });
+    }
+
+    function updateScorePopups() {
+      for (let i = scorePopups.length - 1; i >= 0; i--) {
+        const popup = scorePopups[i];
+        popup.y += popup.vy;
+        popup.vy *= 0.95;
+        popup.life--;
+        
+        if (popup.life <= 0) {
+          scorePopups.splice(i, 1);
+        }
+      }
+    }
+
+    function drawScorePopups() {
+      scorePopups.forEach(popup => {
+        ctx.fillStyle = popup.color;
+        ctx.font = "bold 14px 'Press Start 2P'";
+        ctx.textAlign = "center";
+        ctx.fillText(popup.text, popup.x, popup.y);
+        ctx.textAlign = "left";
+      });
+    }
+
+    function createGroundDust(x, y) {
+      for (let i = 0; i < 5; i++) {
+        groundDusts.push({
+          x: x + (Math.random() - 0.5) * 20,
+          y: y,
+          size: Math.random() * 4 + 2,
+          life: 30,
+          vx: (Math.random() - 0.5) * 2,
+          vy: -Math.random() * 2
+        });
+      }
+    }
+
+    function updateGroundDust() {
+      for (let i = groundDusts.length - 1; i >= 0; i--) {
+        const dust = groundDusts[i];
+        dust.x += dust.vx;
+        dust.y += dust.vy;
+        dust.vy += 0.1;
+        dust.life--;
+        
+        if (dust.life <= 0) {
+          groundDusts.splice(i, 1);
+        }
+      }
+    }
+
+    function drawGroundDust() {
+      groundDusts.forEach(dust => {
+        const alpha = dust.life / 30;
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(dust.x, dust.y, dust.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function updateComboIndicator() {
+      if (comboCount > 0) {
+        comboMultiplier.textContent = comboCount;
+        comboIndicator.style.display = "block";
+        comboIndicator.style.color = comboCount > 5 ? "gold" : "limegreen";
+      } else {
+        comboIndicator.style.display = "none";
+      }
+    }
+
+    function addCombo() {
+      comboCount++;
+      
+      // Logro combo king
+      if (comboCount >= 10 && !achievements.comboKing.unlocked) {
+        unlockAchievement('comboKing');
+      }
+      
+      clearTimeout(comboTimeout);
+      comboTimeout = setTimeout(() => {
+        if (comboCount >= 3) {
+          const bonus = comboCount * 5;
+          score += bonus;
+          createScorePopup(sonic.x, sonic.y - 50, `COMBO +${bonus}!`, "gold");
+        }
+        comboCount = 0;
+        updateComboIndicator();
+      }, 2000);
+      updateComboIndicator();
+    }
+
+    function updatePowerupIndicators() {
+      shieldIndicator.classList.toggle("active", sonic.hasShield);
+      magnetIndicator.classList.toggle("active", sonic.hasMagnet);
+      invincibleIndicator.classList.toggle("active", sonic.reviveActive);
+    }
+
+    function jump() {
+      // Logro primer salto
+      if (!achievements.firstJump.unlocked) {
+        unlockAchievement('firstJump');
+      }
+      
+      if (sonic.grounded && !gamePaused) {
+        jumpSound.currentTime = 0;
+        jumpSound.play();
+        sonic.dy = sonic.jumpPower;
+        sonic.grounded = false;
+        for (let i = 0; i < 10; i++) {
+          createParticle(sonic.x + sonic.width / 2, sonic.y + sonic.height, "white");
+        }
+      }
+    }
+    
+    function createParticle(x, y, color) {
+      particleEffects.push({
+          x, y,
+          vx: (Math.random() - 0.5) * 4,
+          vy: (Math.random() - 1) * 3,
+          size: Math.random() * 3 + 1,
+          life: 30,
+          color
+      });
+    }
+
+    function updateParticles() {
+      for (let i = particleEffects.length - 1; i >= 0; i--) {
+          const p = particleEffects[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.2;
+          p.size *= 0.95;
+          p.life--;
+          if (p.life <= 0) {
+              particleEffects.splice(i, 1);
+          }
+      }
+    }
+    
+    function drawParticles() {
+      particleEffects.forEach(p => {
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+      });
+    }
+
+    function drawBackground() {
+      ctx.fillStyle = "#87ceeb";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
+      ctx.fillRect(0, 0, canvas.width, 100);
+      
+      // Cambiar colores según el nivel
+      const hillColor1 = nivelActual === 1 ? '#53a84b' : '#8B4513'; // Marrón en nivel 2
+      const hillColor2 = nivelActual === 1 ? '#66bb6a' : '#A0522D'; // Marrón claro
+      
+      const hillGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      hillGradient.addColorStop(0, hillColor1);
+      hillGradient.addColorStop(1, hillColor2);
+      ctx.fillStyle = hillGradient;
+      ctx.beginPath();
+      ctx.moveTo(0, 200);
+      ctx.bezierCurveTo(200, 150, 400, 250, 800, 200);
+      ctx.lineTo(800, 400);
+      ctx.lineTo(0, 400);
+      ctx.closePath();
+      ctx.fill();
+      
+      const groundColor1 = nivelActual === 1 ? '#4caf50' : '#8B4513'; // Marrón en nivel 2
+      const groundColor2 = nivelActual === 1 ? '#388e3c' : '#654321'; // Marrón oscuro
+      ctx.fillStyle = groundColor1;
+      ctx.beginPath();
+      ctx.moveTo(0, 300);
+      ctx.bezierCurveTo(150, 250, 350, 350, 800, 300);
+      ctx.lineTo(800, 400);
+      ctx.lineTo(0, 400);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawGround() {
+      // Cambiar color del suelo según el nivel
+      const baseColor = nivelActual === 1 ? '#4caf50' : '#8B4513'; // Marrón en nivel 2
+      ctx.fillStyle = baseColor;
+      ctx.fillRect(0, 360, canvas.width, 40);
+      
+      const checkeredSize = 20;
+      const offset = (frame * 4 * speedMultiplier) % (checkeredSize * 2);
+      
+      // Cambiar colores del patrón según el nivel
+      const color1 = nivelActual === 1 ? '#8d6e63' : '#A0522D'; // Marrón claro
+      const color2 = nivelActual === 1 ? '#a1887f' : '#CD853F'; // Marrón peru
+      
+      for (let x = 0; x < canvas.width; x += checkeredSize) {
+        const rectX = x - offset;
+        ctx.fillStyle = (Math.floor(x / checkeredSize) % 2 === 0) ? color1 : color2;
+        ctx.fillRect(rectX, 360, checkeredSize, 40);
+        ctx.fillRect(rectX + checkeredSize, 360, checkeredSize, 40);
+      }
+    }
+
+    function drawSonic() {
+      const centerX = sonic.x + sonic.width / 2;
+      const centerY = sonic.y + sonic.height / 2;
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      if (!sonic.grounded && !gameEnded) ctx.rotate((frame * 20) * Math.PI / 180);
+
+      if (sonic.hasShield) {
+        ctx.fillStyle = "gold";
+        ctx.beginPath();
+        ctx.arc(0, 0, sonic.width / 2 + 10, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (sonic.scoreMultiplier > 1) {
+        ctx.fillStyle = "limegreen";
+      } else if (sonic.reviveActive) {
+        ctx.fillStyle = "cyan";
+      } else {
+        ctx.fillStyle = nivelActual === 1 ? sonic.color : "#ff4444"; // Rojo en nivel 2
+      }
+
+      ctx.beginPath();
+      ctx.arc(0, 0, 20, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      ctx.arc(-6, -6, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#000";
+      ctx.beginPath();
+      ctx.arc(-6, -6, 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function updateArray(arr, speed, spawnFreq, newObj) {
+      if (frame % spawnFreq === 0) arr.push(newObj());
+      arr.forEach(o => o.x -= speed);
+      return arr.filter(o => o.x + o.width > 0);
+    }
+
+    function spawnEnvironmentObjects(currentSpeed) {
+      const frecuenciaObstaculos = getFrecuenciaObstaculos();
+      
+      if (frame % frecuenciaObstaculos === 0) {
+        const rand = Math.random();
+        if (rand < 0.9) {
+          const types = [
+            () => ({ x: canvas.width, y: 360, width: 30, height: 40, shape: "triangle" }),
+            () => ({ x: canvas.width, y: 340, width: 40, height: 60, shape: "rect" }),
+            () => ({ x: canvas.width, y: 360, width: 60, height: 40, shape: "rect" }),
+            () => ({ x: canvas.width, y: 320, width: 30, height: 80, shape: "triangle" }),
+          ];
+          obstacles.push(types[Math.floor(Math.random() * types.length)]());
+        } else if (rand < 0.95) {
+          ramps.push({ x: canvas.width, y: 360, width: 80, height: 20 });
+        }
+      }
+      obstacles.forEach(o => o.x -= currentSpeed);
+      ramps.forEach(r => r.x -= currentSpeed);
+
+      obstacles = obstacles.filter(o => o.x + o.width > 0);
+      ramps = ramps.filter(r => r.x + r.width > 0);
+    }
+
+    function updateBirds(currentSpeed) {
+      if (score >= 50) {
+        const birdJustSpawned = frame % Math.floor(250 / speedMultiplier) === 0;
+        birds = updateArray(birds, currentSpeed + 2, Math.floor(250 / speedMultiplier), () => ({ x: canvas.width, y: 260, width: 32, height: 32 }));
+        if (birdJustSpawned) {
+          birdSound.currentTime = 0;
+          birdSound.play();
+          clearTimeout(birdSoundTimeout);
+          birdSoundTimeout = setTimeout(() => {
+            birdSound.pause();
+            birdSound.currentTime = 0;
+          }, 3000);
+        }
+      }
+    }
+
+    function updateBlobs(currentSpeed) {
+      if (frame % Math.floor(300 / speedMultiplier) === 0) {
+        blobs.push({ x: canvas.width, y: 380, width: 20, height: 20 });
+      }
+      blobs.forEach(b => b.x -= currentSpeed * 0.7);
+      blobs = blobs.filter(b => b.x + b.width > 0);
+    }
+
+    function updateCoins(currentSpeed) {
+      const frecuenciaMonedas = getFrecuenciaMonedas();
+      const frecuenciaPowerUps = getFrecuenciaPowerUps();
+      
+      coins = updateArray(coins, currentSpeed - 1, frecuenciaMonedas, () => {
+        const rand = Math.random();
+        if (rand < frecuenciaPowerUps) { 
+          return { x: canvas.width, y: 360, width: 20, height: 20, type: "shield" };
+        } else if (rand < frecuenciaPowerUps * 2) { 
+          return { x: canvas.width, y: 360, width: 20, height: 20, type: "magnet" };
+        } else {
+          const isGold = Math.random() < 0.25;
+          return {
+            x: canvas.width,
+            y: 360,
+            width: 20,
+            height: 20,
+            value: isGold ? 5 : 1,
+            gold: isGold,
+            type: "coin"
+          };
+        }
+      });
+    }
+
+    function drawObjects(arr) {
+      arr.forEach(obj => {
+        if (obj.type === "coin") {
+          const img = obj.gold ? goldCoinImg : coinImg;
+          ctx.drawImage(img, obj.x, obj.y, 20, 20);
+        } else if (obj.type === "shield") {
+          ctx.drawImage(shieldImg, obj.x, obj.y, 20, 20);
+        } else if (obj.type === "magnet") {
+          ctx.drawImage(magnetImg, obj.x, obj.y, 20, 20);
+        }
+      });
+    }
+
+    function drawBlobs() {
+      blobs.forEach(b => {
+        // Nivel 1: rojo, Nivel 2: amarillo
+        ctx.fillStyle = nivelActual === 1 ? "#FF0000" : "#FFD700"; // Amarillo oro en nivel 2
+        ctx.beginPath();
+        ctx.arc(b.x + b.width / 2, b.y + b.height / 2, b.width / 2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function drawRamps() {
+      ramps.forEach(r => {
+        ctx.fillStyle = "orange";
+        ctx.beginPath();
+        ctx.moveTo(r.x, r.y + r.height);
+        ctx.lineTo(r.x + r.width, r.y + r.height);
+        ctx.lineTo(r.x + r.width, r.y);
+        ctx.closePath();
+        ctx.fill();
+      });
+    }
+
+    function drawObstacles() {
+      obstacles.forEach(obj => {
+        // Nivel 1: colores normales, Nivel 2: color que resalta
+        ctx.fillStyle = nivelActual === 1 ? '#6d4c41' : '#FF4500'; // Naranja rojizo que resalta
+        ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
+        ctx.fillStyle = nivelActual === 1 ? '#5d4037' : '#FF6347'; // Tomate
+        ctx.fillRect(obj.x, obj.y + obj.height - 5, obj.width, 5);
+      });
+    }
+
+    function checkCollision() {
+      const enemies = obstacles.concat(birds).concat(blobs);
+      for (let e of enemies) {
+        if (isColliding(sonic, e)) {
+          if (sonic.hasShield || sonic.reviveActive) {
+            sonic.hasShield = false; 
+            for (let i = 0; i < 20; i++) {
+              createParticle(sonic.x + sonic.width / 2, sonic.y + sonic.height / 2, "gold");
+            }
+            if (obstacles.includes(e)) {
+                obstacles.splice(obstacles.indexOf(e), 1);
+            } else if (birds.includes(e)) {
+                birds.splice(birds.indexOf(e), 1);
+            } else if (blobs.includes(e)) {
+                blobs.splice(blobs.indexOf(e), 1);
+            }
+            return;
+          }
+          if (score >= 2) {
+            // Logro primera muerte
+            if (!achievements.firstDeath.unlocked) {
+              unlockAchievement('firstDeath');
+            }
+            return loseLife();
+          }
+          gameOver(); return;
+        }
+      }
+      
+      coins.forEach((c, i) => {
+        if (sonic.hasMagnet && c.type === "coin") {
+          const dx = sonic.x - c.x;
+          if (Math.abs(dx) < 100) c.x += dx * 0.05;
+        }
+
+        if (isColliding(sonic, c)) {
+          if (c.type === "coin") {
+            coinSound.currentTime = 0;
+            coinSound.play();
+            sonic.coins += c.value * sonic.scoreMultiplier;
+            score += c.value * sonic.scoreMultiplier;
+            
+            // Logro primera moneda
+            if (!achievements.firstCoin.unlocked) {
+              unlockAchievement('firstCoin');
+            }
+            
+            // Logro coleccionista de monedas
+            if (sonic.coins >= 50 && !achievements.coinMaster.unlocked) {
+              unlockAchievement('coinMaster');
+            }
+            
+            // NUEVO: Popup de puntuación y combo
+            createScorePopup(c.x + c.width/2, c.y, `+${c.value * sonic.scoreMultiplier}`);
+            addCombo();
+            
+            for (let i = 0; i < 5; i++) {
+              createParticle(c.x + c.width / 2, c.y + c.height / 2, c.gold ? "gold" : "silver");
+            }
+          } else if (c.type === "shield") {
+            sonic.hasShield = true;
+            sonic.shieldTimer = frame;
+            // Logro usuario de escudo
+            if (!achievements.shieldUser.unlocked) {
+              unlockAchievement('shieldUser');
+            }
+            createScorePopup(c.x + c.width/2, c.y, "ESCUDO!", "cyan");
+              } else if (c.type === "magnet") {
+            sonic.hasMagnet = true;
+            sonic.magnetTimer = frame;
+            sonic.scoreMultiplier = 2;
+            // Logro usuario de imán
+            if (!achievements.magnetUser.unlocked) {
+              unlockAchievement('magnetUser');
+            }
+            createScorePopup(c.x + c.width/2, c.y, "IMÁN x2!", "limegreen");
+          }
+          coins.splice(i, 1);
+        }
+      });
+
+      ramps.forEach((r, i) => {
+        if (isColliding(sonic, r) && !sonic.grounded) {
+          score += 50;
+          sonic.dy = sonic.jumpPower * 1.5;
+          createScorePopup(r.x + r.width/2, r.y, "+50 RAMP!", "orange");
+          ramps.splice(i, 1);
+        }
+      });
+    }
+
+    function isColliding(a, b) {
+      return a.x < b.x + b.width &&
+             a.x + a.width > b.x &&
+             a.y < b.y + b.height &&
+             a.y + a.height > b.y;
+    }
+
+    function loseLife() {
+      deathSound.currentTime = 0;
+      deathSound.play();
+      backgroundMusic.pause();
+      gamePaused = true;
+      deathCount++;
+      comboCount = 0;
+      updateComboIndicator();
+      continueBtn.style.display = "block";
+      continueBtn.onclick = () => {
+        continueBtn.style.display = "none";
+        gamePaused = false;
+        score = Math.max(0, score - 2);
+        sonic.reviveActive = true;
+        sonic.reviveInvulnTimer = frame;
+        backgroundMusic.play().catch(e => console.error("No se pudo reanudar la música:", e));
+        requestAnimationFrame(update);
+      };
+    }
+
+    function gameOver() {
+      updateMaxScore();
+      backgroundMusic.pause();
+      gameStatus.innerHTML = `💥 ¡Game Over!<br>Puntos: ${score}<br>Récord: ${maxScore}<br>Nivel: ${nivelActual}`;
+      gameStatus.style.display = "block";
+      gamePaused = true;
+      comboCount = 0;
+      updateComboIndicator();
+    }
+
+    function startEnding() {
+      gameEnded = true;
+      gamePaused = true;
+      backgroundMusic.pause();
+      finalMusic.currentTime = 0;
+      finalMusic.play();
+      pauseBtn.style.display = "none";
+      restartBtn.style.display = "block";
+      gameStatus.style.display = "none";
+      finalMessage.style.display = "none";
+      drawEnding();
+    }
+
+    function drawEnding() {
+      if (endFrameCount === 0) {
+        sonic.y = 360;
+        sonic.dy = 0;
+      }
+      
+      sonic.x += 6;
+      
+      drawBackground();
+      drawGround();
+      drawSonic();
+
+      if (transitionOpacity < 1) {
+          transitionOpacity += 0.005;
+      }
+      ctx.fillStyle = `rgba(255, 255, 255, ${transitionOpacity})`;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (transitionOpacity >= 1 && !finalMessageShown) {
+        finalMessage.style.display = "block";
+        finalMessage.style.opacity = 1;
+        finalMessage.innerHTML = `¡Felicidades, bro! 🎉<br><br> Completaste el Nivel ${nivelActual}.<br>Gracias de corazón por jugar, espero que hayas disfrutado de esta aventura. ¡Te esperamos en futuros desafíos! 😊`;
+        finalMessageShown = true;
+      }
+      
+      if (endFrameCount < 500) {
+        endFrameCount++;
+        requestAnimationFrame(drawEnding);
+      } else {
+        restartBtn.style.display = "block";
+        restartBtn.textContent = "Volver a Jugar";
+      }
+    }
+
+    function update() {
+      if (gameEnded) {
+        drawEnding();
+        return;
+      }
+
+      if (gamePaused) return;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawBackground();
+      drawGround();
+
+      // NUEVO: Detectar aterrizaje para crear polvo
+      const wasInAir = !sonic.grounded;
+      
+      sonic.y += sonic.dy;
+      sonic.dy += sonic.gravity;
+      if (sonic.y >= 360) {
+        // NUEVO: Crear efecto de polvo al aterrizar
+        if (wasInAir && sonic.dy > 5) {
+          createGroundDust(sonic.x + sonic.width/2, sonic.y + sonic.height);
+        }
+        sonic.y = 360;
+        sonic.dy = 0;
+        sonic.grounded = true;
+      }
+
+      frame++;
+      distance += 0.25 * speedMultiplier;
+      const currentSpeed = (6 + Math.floor(distance / 500)) * speedMultiplier;
+
+      // NUEVO: Actualizar barra de progreso y sistema de niveles
+      const metaActual = getMetaNivelActual();
+      distanceProgress.style.width = `${(distance / metaActual) * 100}%`;
+      actualizarIndicadorNivel();
+      
+      // SISTEMA DE CAMBIO DE NIVEL
+      if (nivelActual === 1 && distance >= metaNivel1) {
+        cambiarANivel2();
+      } else if (nivelActual === 2 && distance >= metaNivel2) {
+        startEnding();
+        return;
+      }
+      
+      // Logros de distancia
+      if (distance >= 500 && !achievements.distance500.unlocked) {
+        unlockAchievement('distance500');
+      }
+      if (distance >= 1000 && !achievements.distance1000.unlocked) {
+        unlockAchievement('distance1000');
+      }
+      if (distance >= 2000 && !achievements.distance2000.unlocked) {
+        unlockAchievement('distance2000');
+      }
+      
+      if (Math.floor(distance) % 1000 === 0 && Math.floor(distance) !== lastBonus) {
+        score += 20 * sonic.scoreMultiplier;
+        lastBonus = Math.floor(distance);
+        createScorePopup(canvas.width/2, canvas.height/2, `+20 BONUS!`, "gold");
+      }
+
+      spawnEnvironmentObjects(currentSpeed);
+      updateBirds(currentSpeed);
+      updateCoins(currentSpeed);
+      updateBlobs(currentSpeed);
+      updateParticles();
+      
+      // NUEVO: Actualizar efectos visuales
+      updateScorePopups();
+      updateGroundDust();
+      updatePowerupIndicators();      // NUEVO: Actualizar efecto de velocidad
+      if (speedEffectTimer > 0) {
+        speedEffectTimer--;
+        if (speedEffectTimer === 0) {
+          speedEffect.classList.remove("active");
+        }
+      }
+
+      drawSonic();
+      drawObjects(coins);
+      drawObstacles();
+      
+      birds.forEach(bird => {
+        ctx.drawImage(birdImage, bird.x, bird.y, bird.width, bird.height);
+      });
+      drawBlobs();
+      drawRamps();
+      drawParticles();
+      
+      // NUEVO: Dibujar efectos visuales
+      drawScorePopups();
+      drawGroundDust();
+
+      checkCollision();
+
+      if (sonic.reviveActive && frame - sonic.reviveInvulnTimer >= 480) {
+        sonic.reviveActive = false;
+      }
+
+      if (sonic.hasShield && frame - sonic.shieldTimer >= 300) {
+        sonic.hasShield = false;
+      }
+      
+      if (sonic.hasMagnet && frame - sonic.magnetTimer >= 300) {
+        sonic.hasMagnet = false;
+        sonic.scoreMultiplier = 1;
+      }
+
+      ctx.fillStyle = "rgba(0,0,0,0.4)";
+      ctx.fillRect(5, 5, 500, 25);
+
+      ctx.fillStyle = "#fff";
+      ctx.font = "14px 'Press Start 2P'";
+      const timeElapsed = Math.floor((Date.now() - startTime) / 1000);
+      ctx.fillText(`🪙 ${sonic.coins} | ⭐ ${score} | 📏 ${Math.floor(distance)}m | ⏳ ${timeElapsed}s | 🏆 ${maxScore} | ☠️ ${deathCount} | 🚀 ${speedMultiplier}x | 🎯 N${nivelActual}`, 10, 23);
+
+      requestAnimationFrame(update);
+    }
+
+    // Inicializar el juego
+    loadAchievements();
+    loadSoundSettings(); // Cargar configuración de sonido
+    resetGame();
+  </script>
+</body>
+</html>
+      
+    
